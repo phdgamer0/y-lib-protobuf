@@ -1,0 +1,162 @@
+files: ["shop.proto"] ["shop.Item", "shop.Order", "shop.Order.Memo"]
+enums: ["shop.Status"] {"STATUS_UNKNOWN" : 0, "PAID" : 1, "SHIPPED" : 2} true false
+message Item {
+  string sku = 1;
+  int32 qty = 2;
+  double price = 3;
+  repeated string tags = 4;
+}
+
+again: ["shop.proto"]
+FileNotFoundError: Protobuf.Pool.load_file: no such file 'nope.proto'
+text: ["a.A", "a.B"] {"x" : 0, "b" : None}
+ValueError: Protobuf.Pool.load_text: the file 'a.proto' is already loaded
+ValueError: Protobuf.Pool.load_text: bad.proto:4:1: Expected ";".
+ValueError: Protobuf.Pool.load_text: bad2.proto:3:3: "Missing" is not defined.
+ValueError: Protobuf.Pool.load_text: bad3.proto:2:1: Import "nothere.proto" was not found or had errors.
+ValueError: Protobuf.Pool.load_text: bad4.proto:2:33: "x" is already defined in "M".
+ValueError: Protobuf.Pool.load_text: the file name must be relative and without '..'
+retry after errors: ["a.A", "a.B", "Fixed"]
+include dir: ["top.proto"] ["top.Tree"]
+own folder: ["top.Tree"]
+ValueError: Protobuf.Pool.load_file: 'proto/top.proto' is not inside any of the include folders
+imported type: {"leaves":[{"n":3}]} 3
+compile: ["schema.proto"] ["One"]
+Order {} shop.Order ["id", "big", "customer", "status"] [] 0
+get: 42 Ann PAID 1 true 0.5 4000000000 -9 bytes([0, 1, 255]) AAH/
+set: ["id", "customer", "status", "blob", "gift", "ratio", "u32", "delta"] true false false false false true
+enum number: SHIPPED SHIPPED big: 18446744073709551615 integer
+OverflowError: Protobuf.Message.get_int: 18446744073709551615 does not fit an int (use get() for a bigint)
+big small: 5 5
+optional: true hi string int64 repeated shop.Item map<string, int32> shop.Status common.Address
+cleared: false 
+TypeError: Protobuf.Message.set_int: argument 2 'value' must be int | bigint, got str
+KeyError: Protobuf.Message.set_int (path 'nope'): no field 'nope' in shop.Order (fields: i
+TypeError: Protobuf.Message.set_str: field 'id' (int64) expects an integer, got str
+TypeError: Protobuf.Message.get_str: field 'id' is int64, not a string
+TypeError: Protobuf.Message.get_int: field 'customer' is string, not an integer
+ValueError: Protobuf.Message.set_enum: field 'status' (shop.Status): enum shop.Status has no value named 'NOPE' (values: STATUS_UNKNOWN, PAID, SHIPPED)
+ValueError: Protobuf.Message.set_enum: field 'status' (shop.Status): enum shop.Status has no value with the number 9
+TypeError: Protobuf.Message.set_bool: argument 2 'value' must be bool, got int
+TypeError: Protobuf.Message.set: field 'customer' (string) expects a str, got int
+ValueError: Protobuf.Message.set: field 'customer' (string): the text is
+ratio range: 0.5
+OverflowError: Protobuf.Message.set_float: field 'ratio' (float): 1e+39 is too large for a 32-bit float
+OverflowError: Protobuf.Message.add: field 'nums[1]' (int32): 3000000000 is out of range -2147483648 to 2147483647
+OverflowError: Protobuf.Message.add: field 'nums[1]' (int32): -2147483649 is out of range -2147483648 to 2147483647
+OverflowError: Protobuf.Message.set: field 'u32' (uint32): -1 is out of range 0 to 4294967295
+OverflowError: Protobuf.Message.set: field 'u32' (uint32): 4294967296 is out of range 0 to 4294967295
+OverflowError: Protobuf.Message.set: field 'big' (uint64): -1 is out of range 0 to 18446744073709551615
+OverflowError: Protobuf.Message.set: field 'big' (uint64): 18446744073709551616 is above every protobuf integer type (the largest is uint64: 18446744073709551615)
+OverflowError: Protobuf.Message.set: field 'id' (int64): 9223372036854775808 is out of range -9223372036854775808 to 9223372036854775807
+limits ok: [7, -2147483648, 2147483647] -9223372036854775808
+items: 3 A1 7 {"sku" : "B2", "qty" : 1} ["x", "y"] y
+nested: ["x", "y", "z"] 11 true false true false
+IndexError: Protobuf.Message.get_str: field 'items[9]': index 9 is outside the 3 element(s)
+TypeError: Protobuf.Message.get_str: field 'items' is repeated: index it, e.g. items[0]
+TypeError: Protobuf.Message.get_str: field 'items[x]': a repeated field is indexed with an integer, got 'x'
+TypeError: Protobuf.Message.get_str: field 'id' is of type int64, not a message: the path cannot continue after it
+TypeError: Protobuf.Message.get_int: field 'items' is repeated shop.Item: read it with get(), or one element with items[i]
+TypeError: Protobuf.Message.get_str: field 'customer[0]' is string, not repeated or a map: it cannot be indexed
+TypeError: Protobuf.Message.add: field 'id' is int64, not a repeated field
+copy: B2 changed
+set_message: changed
+removed: 2 changed
+map: 3 ["fig", "kiwis", "plums"] 9 {"fig" : 9, "kiwis" : 1, "plums" : 2} true false true true true false
+map removed: ["kiwis", "plums"]
+KeyError: Protobuf.Message.get_int: field 'counts["zzz"]': the map has no such key
+KeyError: Protobuf.Message.get_int: field 'counts[
+TypeError: Protobuf.Message.set: field 'counts["x"]' (int32) expects an integer, got str
+TypeError: Protobuf.Message.get_int: field 'counts' is map<string, int32>: read it with get(), or one element with counts[key]
+int map: ["7", "8"] M7 3 {"7" : {"sku" : "M7", "qty" : 3}, "8" : {"sku" : "M8"}} false false map<int32, shop.Item> shop.Item
+TypeError: Protobuf.Message.get_str: field 'by_id[x]': the map key must be an integer (int32), got 'x'
+OverflowError: Protobuf.Message.get_str: field 'by_id[99999999999]': the map key '99999999999' is not a valid int32
+KeyError: Protobuf.Message.get_str: field 'by_id[99]': the map has no such key
+bool map: {"true" : "yes"} yes false
+TypeError: Protobuf.Message.set: field 'flags[maybe]': a bool map key is written true or false, got 'maybe'
+enums list: ["PAID", "SHIPPED", "SHIPPED"] SHIPPED 1 true true true
+bytes list: ["AAE=", "CQg=", "Bw=="] bytes([9, 8]) bytes([7])
+ValueError: Protobuf.Message.set: field 'chunks[0]' (bytes): the text is not valid base64 (a bytes field is given as bytes, or as base64 text)
+oneof: None
+oneof: card true false
+oneof: voucher false V-1 true
+oneof zero: points true
+oneof none: None
+KeyError: Protobuf.Message.which_oneof: shop.Order has no oneof 'nope' (oneofs: payment)
+KeyError: Protobuf.Message.which_oneof: shop.Order has no on
+nested msg: Oslo true false {"city" : "Oslo"} memo! {"seconds" : 86400, "nanos" : 5} google.protobuf.Timestamp shop.Order
+get_message: common.Address Oslo memo!
+TypeError: Protobuf.Message.get_message: field 'id' is int64, not a message
+TypeError: Protobuf.Message.get_message: field 'items' is repeated shop.Item: use an index
+TypeError: Protobuf.Message.set_message: field 'ship_to' holds common.Address, the value is shop.Order
+cleared msg: false {:} false true
+clear through unset: false
+bytes: 153 153
+roundtrip: true true Ann {"kiwis" : 1, "plums" : 2, "x" : 0}
+json: {"id":"42","big":"5","customer":"Ann","status":"SHIPPED","items":[{"sku":"changed","qty":11},{"sku":"C3","qty":7}],"counts":{"kiwis":1,"plums":2,"x":0},"byId":{"7":{"sku":"M7","qty":3},"8":{"sku":"M8"}},"blob":"AAH/","gift":true,"ratio":0.5,"placed":"1970-01-02T00:00:00.000000005Z","u32":4000000000,"delta":"-9","flags":{"true":"yes"},"memo":{"text":"memo!"},"history":["PAID","SHIPPED","SHIPPED"],"chunks":["AAE=","CQg=","Bw=="]}
+json proto names: {"id":"0","big":"0","customer":"","status":"STATUS_UNKNOWN","items":[],"counts":{},"by_id":{},"blob":"","gift":false,"ratio":0,"nums":[],"u32":0,"delta":"0","flags":{},"history":[],"chunks":[]} {"id":"42","big":"5","customer":"Ann","status":"SHIPPED","it
+json indent: {
+ "sku": "",
+ "qty": 0,
+ "price": 0,
+ "tags": []
+}
+
+json roundtrip: true 3
+json camel: {"id" : 5, "gift" : true, "ship_to" : {"city" : "X"}}
+ValueError: Protobuf.Pool.parse_json: cannot read JSON as shop.Order: invalid JSON in shop.Order, near
+ignore unknown: 3
+ValueError: Protobuf.Pool.parse_json: cannot read JSON as shop.Order: invalid JSON in shop.O
+ValueError: Protobuf.Pool.parse_json: cannot read JSON as shop.Order: un
+ValueError: Protobuf.Pool.parse_json: cannot read JSON as shop.Order: invalid JSON
+text: id: 42|big: 5|customer: "Ann"|status: SHIPPED|items {|  sku:
+from text: {"id" : 9, "customer" : "Zed", "items" : [{"sku" : "q", "qty" : 2}], "counts" : {"k" : 4}}
+ValueError: Protobuf.Pool.parse_text: 2:6: Message type "shop.Order" has no field named "bogus".
+dict: {"id" : 42, "big" : 5, "customer" : "Ann", "status" : "SHIPPED", "items" : [{"sku" : "changed", "qty" : 11}, {"sku" : "C3", "qty" : 7}], "counts" : {"kiwis" : 1, "plums" : 2, "x" : 0}, "by_id" : {"7" : {"sku" : "M7", "qty" : 3}, "8" : {"sku" : "M8"}}, "blob" : "AAH/", "gift" : true, "ratio" : 0.5, "placed" : {"seconds" : 86400, "nanos" : 5}, "u32" : 4000000000, "delta" : -9, "flags" : {"true" : "yes"}, "memo" : {"text" : "memo!"}, "history" : ["PAID", "SHIPPED", "SHIPPED"], "chunks" : ["AAE=", "CQg=", "Bw=="]}
+defaults: {"sku" : "", "qty" : 0, "price" : 0.0, "tags" : []} None false
+from_dict: true true
+from_dict 2: {"id" : 1, "status" : "PAID", "items" : [{"sku" : "s"}], "counts" : {"a" : 1}, "by_id" : {"3" : {"sku" : "t"}}, "card" : "c", "blob" : "AAE=", "ratio" : 2.0}
+KeyError: Protobuf.Pool.from_dict: no field 'idd' in shop.Order (fields: id, big
+TypeError: Protobuf.Pool.from_dict: field 'id' (int64) expects an integer, got str
+OverflowError: Protobuf.Pool.from_dict: field 'nums[1]' (int32): 3000000000 is out of range -2147483648 to 2147483647
+TypeError: Protobuf.Pool.from_dict: field 'items' (repeated shop.Item) expects a list, got dict
+TypeError: Protobuf.Pool.from_dict: field 'items[0]' (shop.Item) expects a dict, got int
+TypeError: Protobuf.Pool.from_dict: field 'counts[a]' (int32) expects an integer, got str
+TypeError: Protobuf.Pool.from_dict: field 'by_id': the map key must be an integer (int32), got 'x'
+ValueError: Protobuf.Pool.from_dict: two fields of the oneof 'payment' are given
+KeyError: Protobuf.Pool.from_dict (in 'ship_to'): no field 'town' in common.Addr
+KeyError: Protobuf.Pool.from_dict: no message type 'shop.Nope' in this pool (Pool.message_names() lists them)
+TypeError: Protobuf.Pool.from_dict: data must be a dict, got int
+copy: [1] [1, 2] false
+merge_from: [1, 1, 2] C
+merge_bytes: [1, 1, 2, 1, 2]
+merge_json: [1, 1, 2, 1, 2, 9] J
+clear: [] true
+TypeError: Protobuf.Message.equals: the messages are of different types (shop.Order and shop.Order, from different pools)
+TypeError: Protobuf.Message.merge_from: the messages are of different types (shop.Order and shop.Order, from different pools)
+TypeError: Protobuf.Message.equals: the messages are of different types (shop.Order and shop.Item)
+TypeError: Protobuf.Message.add_message: field 'items[0]' does not hold shop.Orde
+limits: (67108864, 100) 67108864 100
+depth 4: d4
+ValueError: Protobuf.Pool.parse: the bytes are not a valid Node (malformed, truncated, or nested deeper than 5)
+ValueError: Protobuf.Pool.parse_json: the JSON is nested deeper than the limit of 5 (Pool.set_limits)
+ValueError: Protobuf.Pool.parse_text: 1:49: Message is too deep, the parser exceed
+ValueError: Protobuf.Pool.parse_json: the input has 43 bytes, the limit is 20 (Pool.set_limits)
+ValueError: Protobuf.Pool.load_text: the input has 71 bytes, the limit is 20 (Pool.set_limits)
+ValueError: Protobuf.Pool.set_limits: max_bytes must be 1 to 2147483647 and max_depth 1 to 1000
+proto2: false 7 false
+ValueError: Protobuf.Message.to_bytes: legacy.Rec is missing required fields: name
+proto2 set: true 3 false {"name" : "r", "age" : 7, "xs" : []}
+descriptor set: true
+loaded set: ["common.proto", "shop.proto"] ["common.Address", "shop.Item", "shop.Order", "shop.Order.Memo"]
+same data: true
+ValueError: Protobuf.Pool.load_descriptor_set: the file 'common.proto' is already loaded
+survivor: survivor {"customer" : "survivor"}
+ValueError: left early: 5
+pool closed: true T {"customer" : "T"}
+ValueError: Pool is closed
+message closed: true
+ValueError: Message is closed
+TypeError: Protobuf.Message: use Pool.new_message(name)
+kept: kept common.Address
+done

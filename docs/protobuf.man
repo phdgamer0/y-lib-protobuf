@@ -1,0 +1,301 @@
+.TH PROTOBUF 3 "" "y--" "y-- library"
+.SH NAME
+Protobuf \- Protocol Buffers without generated code: a Pool of .proto definitions and dynamic Message objects.
+.SH SYNOPSIS
+import Protobuf
+.SH FUNCTION
+.B Protobuf.compile(proto: str, name?: str) \-> Pool
+.PP
+A new Pool with one file of proto text (named `name`, default 'schema.proto').
+.SH VALUE
+.B Protobuf.DEFAULT_MAX_BYTES: int
+.PP
+The default size limit of an input (64 MiB); Pool.set_limits changes it.
+.SH VALUE
+.B Protobuf.DEFAULT_MAX_DEPTH: int
+.PP
+The default nesting limit of an input (100); Pool.set_limits changes it.
+.SH ENUM
+.B Protobuf.FieldKind
+.PP
+The declared type of a field (Message.field_kind): the numbers of FieldDescriptorProto.Type. Members: DOUBLE = 1, FLOAT = 2, INT64 = 3, UINT64 = 4, INT32 = 5, FIXED64 = 6, FIXED32 = 7, BOOL = 8, STRING = 9, GROUP = 10, MESSAGE = 11, BYTES = 12, UINT32 = 13, ENUM = 14, SFIXED32 = 15, SFIXED64 = 16, SINT32 = 17, SINT64 = 18
+.SH CLASS
+.B Protobuf.Pool
+.PP
+A set of message and enum definitions loaded at run time. Messages made from it keep it alive. Not shared between pools: a message of one pool does not mix with another's. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+.SH CONSTRUCTOR
+.B Protobuf.Pool() \-> Pool
+.PP
+An empty pool. The well\-known types (google/protobuf/timestamp.proto, ...) can always be imported.
+.SH METHOD
+.B Pool.close() \-> None
+.PP
+Release the resource now. Safe to call twice.
+.SH METHOD
+.B Pool.closed() \-> bool
+.PP
+True once the resource was released.
+.SH METHOD
+.B Pool.load_text(name: str, proto: str) \-> None
+.PP
+Compile proto text as the file `name` (e.g. 'shop.proto'). Other files of this pool can be imported by their names. Errors raise ValueError with file, line and column.
+.SH METHOD
+.B Pool.load_file(path: str, include_dirs?: list[str]) \-> None
+.PP
+Compile a .proto file. Its imports are looked up in include_dirs (the file's own folder when none are given). Errors raise ValueError with file, line and column; a missing file raises FileNotFoundError.
+.SH METHOD
+.B Pool.load_descriptor_set(data: bytes) \-> None
+.PP
+Load a serialized FileDescriptorSet (protoc \-\-descriptor_set_out, or Pool.descriptor_set()).
+.SH METHOD
+.B Pool.descriptor_set() \-> bytes
+.PP
+The loaded files, with the files they import, as a serialized FileDescriptorSet.
+.SH METHOD
+.B Pool.set_limits(max_bytes: int, max_depth: int) \-> None
+.PP
+Limits for untrusted input: the largest input in bytes (binary, JSON, text, proto files and descriptor sets) and the deepest nesting (binary and JSON input, from_dict data).
+.SH METHOD
+.B Pool.limits() \-> tuple[int, int]
+.PP
+(max_bytes, max_depth).
+.SH METHOD
+.B Pool.file_names() \-> list[str]
+.PP
+The files loaded into this pool, in order.
+.SH METHOD
+.B Pool.message_names() \-> list[str]
+.PP
+The full names of the message types defined by the loaded files (nested ones included), in file order.
+.SH METHOD
+.B Pool.enum_names() \-> list[str]
+.PP
+The full names of the enum types defined by the loaded files.
+.SH METHOD
+.B Pool.has_message(name: str) \-> bool
+.PP
+True when the pool has this message type (full name, e.g. 'shop.Order').
+.SH METHOD
+.B Pool.describe(name: str) \-> str
+.PP
+The definition of a message or enum type as proto text.
+.SH METHOD
+.B Pool.enum_values(name: str) \-> dict[str, int]
+.PP
+The names and numbers of an enum type.
+.SH METHOD
+.B Pool.new_message(name: str) \-> Message
+.PP
+An empty message of the type with this full name.
+.SH METHOD
+.B Pool.parse(name: str, data: bytes) \-> Message
+.PP
+Read serialized bytes as a message of this type. Raises ValueError for bytes that are malformed, too large or too deep (set_limits), or that miss a required field.
+.SH METHOD
+.B Pool.parse_json(name: str, text: str, ignore_unknown?: bool) \-> Message
+.PP
+Read protobuf JSON (field names or their lowerCamelCase json names) as a message of this type. An unknown field raises ValueError unless ignore_unknown is true.
+.SH METHOD
+.B Pool.parse_text(name: str, text: str) \-> Message
+.PP
+Read the protobuf text format as a message of this type. Errors raise ValueError with line and column.
+.SH METHOD
+.B Pool.from_dict(name: str, data: json) \-> Message
+.PP
+Build a message from a dict: keys are field names, values ints, floats, bools, strs (an enum by name or number; bytes as base64 text), lists for repeated fields, dicts for messages and maps (map keys as text). None clears a field. Raises KeyError for an unknown field, TypeError for a wrong kind, OverflowError for a number out of range.
+.SH CLASS
+.B Protobuf.Message
+.PP
+A message of a type from a Pool. Fields are reached by path: 'name', 'inner.value', 'items[2].name', 'labels["key"]' (a map key; quote a text key). It keeps its Pool alive. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+.SH CONSTRUCTOR
+.B Protobuf.Message() \-> Message
+.PP
+A Message comes from Pool.new_message(name), Pool.parse(...), Pool.from_dict(...) or Protobuf\-typed getters.
+.SH METHOD
+.B Message.close() \-> None
+.PP
+Release the resource now. Safe to call twice.
+.SH METHOD
+.B Message.closed() \-> bool
+.PP
+True once the resource was released.
+.SH METHOD
+.B Message.full_name() \-> str
+.PP
+The full name of the message type.
+.SH METHOD
+.B Message.fields() \-> list[str]
+.PP
+The names of the fields of this message type, in declaration order.
+.SH METHOD
+.B Message.set_fields() \-> list[str]
+.PP
+The names of the fields that are set (a field with no presence counts when it is not its default), in field\-number order.
+.SH METHOD
+.B Message.field_type(path: str) \-> str
+.PP
+The declared type of the field at path as text: 'int32', 'repeated string', 'map<string, int32>', 'shop.Item', ... (for an element 'items[0]' the type of the element).
+.SH METHOD
+.B Message.field_kind(path: str) \-> int
+.PP
+The FieldKind of the field at path (of the element for 'items[0]' or a map value).
+.SH METHOD
+.B Message.is_repeated(path: str) \-> bool
+.PP
+True when the path names a whole repeated field (a map counts as repeated).
+.SH METHOD
+.B Message.is_map(path: str) \-> bool
+.PP
+True when the path names a whole map field.
+.SH METHOD
+.B Message.has(path: str) \-> bool
+.PP
+Whether the value is set. A field with presence (message, optional, oneof member, proto2) is set once written; a plain proto3 scalar when it differs from its default; a repeated field or map when it is not empty; 'items[1]' or 'labels["k"]' when that element exists. A missing message on the way gives false.
+.SH METHOD
+.B Message.length(path: str) \-> int
+.PP
+The number of elements of a repeated field or map.
+.SH METHOD
+.B Message.map_keys(path: str) \-> list[str]
+.PP
+The keys of a map field as text, sorted.
+.SH METHOD
+.B Message.which_oneof(name: str) \-> str | None
+.PP
+The name of the field that is set in the oneof, or None.
+.SH METHOD
+.B Message.clear_field(path: str) \-> None
+.PP
+Clear a field to its default (a repeated field or map to empty). An element 'items[1]' or 'labels["k"]' is removed (a map key that is not there: nothing happens).
+.SH METHOD
+.B Message.clear() \-> None
+.PP
+Clear every field.
+.SH METHOD
+.B Message.get_int(path: str) \-> int
+.PP
+The value of an integer field (int32, sint32, sfixed32, int64, ..., uint32, uint64, ...). A uint64 above 9223372036854775807 raises OverflowError: use get(), which gives a bigint.
+.SH METHOD
+.B Message.get_float(path: str) \-> float
+.PP
+The value of a float or double field.
+.SH METHOD
+.B Message.get_bool(path: str) \-> bool
+.PP
+The value of a bool field.
+.SH METHOD
+.B Message.get_str(path: str) \-> str
+.PP
+The value of a string field.
+.SH METHOD
+.B Message.get_bytes(path: str) \-> bytes
+.PP
+The value of a bytes field.
+.SH METHOD
+.B Message.get_enum(path: str) \-> str
+.PP
+The name of the value of an enum field (the number as text when it is not a defined value).
+.SH METHOD
+.B Message.get_enum_number(path: str) \-> int
+.PP
+The number of the value of an enum field.
+.SH METHOD
+.B Message.get_message(path: str) \-> Message
+.PP
+A copy of a message field (an empty message when it is not set). Changing the copy does not change this message: write it back with set_message.
+.SH METHOD
+.B Message.get(path: str) \-> json
+.PP
+The value at path as plain data: ints (a uint64 above int range as a bigint), floats, bools, str, enums by name, bytes as base64 text, a message as a dict, a repeated field as a list, a map as a dict with text keys.
+.SH METHOD
+.B Message.set(path: str, value: json) \-> None
+.PP
+Set the field at path to plain data (the kinds get() returns; an int is accepted for a float field, an enum by name or number, bytes as base64 text). A whole repeated field or map is set with a list or dict; a missing intermediate message or map entry is created. Raises TypeError for a wrong kind, OverflowError for a number out of range (int32 fields do not wrap), ValueError for a bad enum name.
+.SH METHOD
+.B Message.set_int(path: str, value: int | bigint) \-> None
+.PP
+Set an integer field (an int or a bigint for a uint64 above int range). OverflowError when the value does not fit the field's type.
+.SH METHOD
+.B Message.set_float(path: str, value: float) \-> None
+.PP
+Set a float or double field (an int is accepted).
+.SH METHOD
+.B Message.set_bool(path: str, value: bool) \-> None
+.PP
+Set a bool field.
+.SH METHOD
+.B Message.set_str(path: str, value: str) \-> None
+.PP
+Set a string field (UTF\-8 is checked).
+.SH METHOD
+.B Message.set_enum(path: str, value: int | str) \-> None
+.PP
+Set an enum field by value name or number; ValueError for a name or number the enum does not have.
+.SH METHOD
+.B Message.set_bytes(path: str, value: bytes) \-> None
+.PP
+Set a bytes field.
+.SH METHOD
+.B Message.set_message(path: str, value: Message) \-> None
+.PP
+Set a message field to a copy of another message of the same type (same Pool).
+.SH METHOD
+.B Message.add(path: str, value: json) \-> None
+.PP
+Append plain data to a repeated field (the kinds set() takes; a dict for a message element).
+.SH METHOD
+.B Message.add_bytes(path: str, value: bytes) \-> None
+.PP
+Append to a repeated bytes field.
+.SH METHOD
+.B Message.add_message(path: str, value: Message) \-> None
+.PP
+Append a copy of a message to a repeated message field.
+.SH METHOD
+.B Message.to_bytes() \-> bytes
+.PP
+The message in the binary wire format. ValueError when a required field is missing.
+.SH METHOD
+.B Message.byte_size() \-> int
+.PP
+The size of the binary form in bytes.
+.SH METHOD
+.B Message.is_initialized() \-> bool
+.PP
+False when a proto2 required field is missing.
+.SH METHOD
+.B Message.to_json(indent?: bool, defaults?: bool, proto_names?: bool) \-> str
+.PP
+The message as protobuf JSON. indent: pretty print; defaults: also print fields that hold their default; proto_names: use the names of the .proto file instead of lowerCamelCase.
+.SH METHOD
+.B Message.to_text() \-> str
+.PP
+The message in the protobuf text format.
+.SH METHOD
+.B Message.__to_string__() \-> str
+.PP
+The message on one line in the text format.
+.SH METHOD
+.B Message.to_dict(defaults?: bool) \-> dict[str, json]
+.PP
+The message as plain data (see get()). Only the fields that are set, or every field when defaults is true (an unset message field is then None).
+.SH METHOD
+.B Message.merge_bytes(data: bytes) \-> None
+.PP
+Merge serialized bytes into this message (repeated fields append, set fields are replaced).
+.SH METHOD
+.B Message.merge_json(text: str, ignore_unknown?: bool) \-> None
+.PP
+Merge protobuf JSON into this message.
+.SH METHOD
+.B Message.copy() \-> Message
+.PP
+A deep copy.
+.SH METHOD
+.B Message.equals(other: Message) \-> bool
+.PP
+True when both messages have the same type and the same content. TypeError for messages of different types.
+.SH METHOD
+.B Message.merge_from(other: Message) \-> None
+.PP
+Merge another message of the same type into this one.

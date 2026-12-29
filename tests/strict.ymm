@@ -1,0 +1,64 @@
+#mode=strict
+import Protobuf
+
+define function main() -> None: {
+   let const pool: Protobuf.Pool = Protobuf.Pool()
+   pool.load_file("shop.proto")
+   let const o: Protobuf.Message = pool.new_message("shop.Order")
+   o.set_int("id", 42)
+   o.set_str("customer", "Ann")
+   o.set_enum("status", "PAID")
+   o.set_bool("gift", true)
+   o.set_float("ratio", 0.5)
+   o.set_int("u32", 4000000000)
+   o.set_bytes("blob", bytes([0, 1, 255]))
+   o.set_str("ship_to.city", "Oslo")
+   o.set_int("counts[\"a\"]", 3)
+   o.add("items", {"sku": "A1", "qty": 2})
+   o.add("nums", 7)
+   o.add_bytes("chunks", bytes([9, 8]))
+   println(o.get_int("id"), o.get_str("customer"), o.get_enum("status"), o.get_enum_number("status"), o.get_bool("gift"), o.get_float("ratio"), o.get_int("u32"))
+   println(o.get_bytes("blob"), o.get_bytes("chunks[0]"), o.get_str("ship_to.city"), o.get_int("counts[\"a\"]"), o.length("items"), o.has("note"), o.has("ship_to.city"))
+   println(o.get("items"), o.get("nums"), o.to_dict(), o.map_keys("counts"), o.fields()[:3], o.set_fields()[:3])
+   println(o.field_type("items"), o.field_kind("blob") === Protobuf.FieldKind.BYTES, o.is_map("counts"), o.which_oneof("payment") === None)
+   o.set_str("card", "4111")
+   let const w: str | None = o.which_oneof("payment")
+   if w is str as const name: { println(name) }
+   let const bin: bytes = o.to_bytes()
+   let const back: Protobuf.Message = pool.parse("shop.Order", bin)
+   println(length(bin), back.equals(o), back.get_str("customer"), back.byte_size() === o.byte_size())
+   println(o.to_json(), o.to_text().lines()[0])
+   let const j: Protobuf.Message = pool.parse_json("shop.Order", "{\"id\": \"5\", \"items\": [{\"sku\": \"z\"}]}")
+   println(j.get_int("id"), j.get_str("items[0].sku"), j.copy().to_dict())
+   let const sub: Protobuf.Message = o.get_message("items[0]")
+   sub.set_int("qty", 99)
+   o.set_message("items[0]", sub)
+   println(o.get_int("items[0].qty"), o.to_dict(true)["id"])
+   let const ds: bytes = pool.descriptor_set()
+   let const p2: Protobuf.Pool = Protobuf.Pool()
+   p2.load_descriptor_set(ds)
+   println(p2.file_names(), p2.message_names(), p2.parse("shop.Order", bin).get_str("customer"), pool.enum_values("shop.Status"), length(pool.limits()))
+   try: {
+      o.set("id", "x")
+   } catch TypeError as e do: { println("TypeError:", e.message) }
+   try: {
+      o.set_int("nums[0]", 3000000000)
+   } catch OverflowError as e do: { println("OverflowError:", e.message) }
+   try: {
+      println(pool.parse("shop.Order", bytes([255, 255, 255])))
+   } catch ValueError as e do: { println("ValueError:", e.message[:60]) }
+   try: {
+      println(pool.parse("shop.Order", bin[:5]))
+   } catch ValueError as e do: { println("ValueError:", e.message[:60]) }
+   try: {
+      p2.load_descriptor_set(bytes([1, 2, 3]))
+   } catch ValueError as e do: { println("ValueError:", e.message) }
+   try: {
+      pool.load_text("bad.proto", "syntax = \"proto3\";\nmessage M {\n  int32 x = 1\n}\n")
+   } catch ValueError as e do: { println("ValueError:", e.message) }
+   let const legacy: Protobuf.Pool = Protobuf.compile("syntax = \"proto2\"; message Rec { required string name = 1; }")
+   try: {
+      let const nothing: list[int] = []
+      println(legacy.parse("Rec", bytes(nothing)))
+   } catch ValueError as e do: { println("ValueError:", e.message) }
+}

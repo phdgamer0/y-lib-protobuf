@@ -1,0 +1,317 @@
+import Protobuf
+
+define function main(): {
+    ~ ---- loading
+    let pool = Protobuf.Pool()
+    pool.load_file("shop.proto")
+    println("files:", pool.file_names(), pool.message_names())
+    println("enums:", pool.enum_names(), pool.enum_values("shop.Status"), pool.has_message("shop.Order"), pool.has_message("shop.Nope"))
+    println(pool.describe("shop.Item"))
+    pool.load_file("shop.proto")
+    println("again:", pool.file_names())
+    try: { pool.load_file("nope.proto") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
+    let p2 = Protobuf.Pool()
+    p2.load_text("a.proto", "syntax = \"proto3\";\npackage a;\nmessage A { int32 x = 1; B b = 2; }\nmessage B { string s = 1; }\n")
+    println("text:", p2.message_names(), p2.new_message("a.A").to_dict(true))
+    try: { p2.load_text("a.proto", "syntax = \"proto3\";") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p2.load_text("bad.proto", "syntax = \"proto3\";\nmessage M {\n  int32 x = 1\n}\n") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p2.load_text("bad2.proto", "syntax = \"proto3\";\nmessage M {\n  Missing m = 1;\n}\n") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p2.load_text("bad3.proto", "syntax = \"proto3\";\nimport \"nothere.proto\";\n") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p2.load_text("bad4.proto", "syntax = \"proto3\";\nmessage M { int32 x = 1; string x = 2; }\n") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { p2.load_text("../evil.proto", "syntax = \"proto3\";") } catch ValueError as e do: { println("ValueError:", e.message) }
+    p2.load_text("bad.proto", "syntax = \"proto3\";\nmessage Fixed { int32 y = 1; }\n")
+    println("retry after errors:", p2.message_names())
+    let c = Protobuf.compile("syntax = \"proto3\"; message One { string a = 1; }")
+    let inc = Protobuf.Pool()
+    inc.load_file("proto/top.proto", ["proto"])
+    println("include dir:", inc.file_names(), inc.message_names())
+    let inc2 = Protobuf.Pool()
+    inc2.load_file("proto/top.proto")
+    println("own folder:", inc2.message_names())
+    try: { inc2.load_file("proto/top.proto", ["elsewhere"]) } catch ValueError as e do: { println("ValueError:", e.message) }
+    let tree = inc.new_message("top.Tree")
+    tree.add("leaves", {"n": 3})
+    println("imported type:", tree.to_json(), tree.get_int("leaves[0].n"))
+    println("compile:", c.file_names(), c.message_names())
+
+    ~ ---- scalars
+    let o = pool.new_message("shop.Order")
+    println(o, o.full_name(), o.fields()[:4], o.set_fields(), o.byte_size())
+    o.set_int("id", 42)
+    o.set_str("customer", "Ann")
+    o.set_enum("status", "PAID")
+    o.set_bool("gift", true)
+    o.set_float("ratio", 0.5)
+    o.set_int("u32", 4000000000)
+    o.set_int("delta", -9)
+    o.set("blob", "AAH/")
+    println("get:", o.get_int("id"), o.get_str("customer"), o.get_enum("status"), o.get_enum_number("status"), o.get_bool("gift"), o.get_float("ratio"), o.get_int("u32"), o.get_int("delta"), o.get_bytes("blob"), o.get("blob"))
+    println("set:", o.set_fields(), o.has("id"), o.has("note"), o.has("big"), o.has("memo"), o.has("ship_to.city"), o.has("customer"))
+    o.set_enum("status", 2)
+    o.set("big", 18446744073709551615)
+    println("enum number:", o.get_enum("status"), o.get("status"), "big:", o.get("big"), typeof(o.get("big")))
+    try: { o.get_int("big") } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    o.set("big", 5)
+    println("big small:", o.get_int("big"), o.get("big"))
+    o.set("note", "hi")
+    println("optional:", o.has("note"), o.get_str("note"), o.field_type("note"), o.field_type("id"), o.field_type("items"), o.field_type("counts"), o.field_type("status"), o.field_type("ship_to"))
+    o.clear_field("note")
+    println("cleared:", o.has("note"), o.get_str("note"))
+
+    ~ ---- errors on scalars
+    try: { o.set_int("id", "x") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.set_int("nope", 1) } catch KeyError as e do: { println("KeyError:", e.message[:80]) }
+    try: { o.set_str("id", "x") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_str("id") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_int("customer") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.set_enum("status", "NOPE") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { o.set_enum("status", 9) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { o.set_bool("gift", 1) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.set("customer", 5) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.set("customer", "bad \xff") } catch ValueError as e do: { println("ValueError:", e.message[:60]) }
+    println("ratio range:", o.get_float("ratio"))
+    try: { o.set_float("ratio", 1e39) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    let nums = pool.new_message("shop.Order")
+    nums.add("nums", 7)
+    try: { nums.add("nums", 3000000000) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { nums.add("nums", -2147483649) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    nums.add("nums", -2147483648)
+    nums.add("nums", 2147483647)
+    try: { nums.set("u32", -1) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { nums.set("u32", 4294967296) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { nums.set("big", -1) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { nums.set("big", 18446744073709551616) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { nums.set("id", 9223372036854775808) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    nums.set("id", -9223372036854775807 - 1)
+    println("limits ok:", nums.get("nums"), nums.get_int("id"))
+
+    ~ ---- repeated, nested, maps
+    o.add("items", {"sku": "A1", "qty": 2, "price": 9.5, "tags": ["x", "y"]})
+    o.add("items", {"sku": "B2", "qty": 1})
+    let item = pool.new_message("shop.Item")
+    item.set_str("sku", "C3")
+    item.set_int("qty", 7)
+    o.add_message("items", item)
+    println("items:", o.length("items"), o.get_str("items[0].sku"), o.get_int("items[-1].qty"), o.get("items[1]"), o.get("items[0].tags"), o.get_str("items[0].tags[1]"))
+    o.set_int("items[1].qty", 11)
+    o.add("items[0].tags", "z")
+    println("nested:", o.get("items[0].tags"), o.get_int("items[1].qty"), o.has("items[1]"), o.has("items[3]"), o.has("items[0].tags"), o.has("items[1].tags"))
+    try: { o.get_str("items[9].sku") } catch IndexError as e do: { println("IndexError:", e.message) }
+    try: { o.get_str("items.sku") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_str("items[x].sku") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_str("id.x") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_int("items") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_str("customer[0]") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.add("id", 5) } catch TypeError as e do: { println("TypeError:", e.message) }
+    let sub = o.get_message("items[1]")
+    sub.set_str("sku", "changed")
+    println("copy:", o.get_str("items[1].sku"), sub.get_str("sku"))
+    o.set_message("items[1]", sub)
+    println("set_message:", o.get_str("items[1].sku"))
+    o.clear_field("items[0]")
+    println("removed:", o.length("items"), o.get_str("items[0].sku"))
+    o.set("counts[\"apples\"]", 3)
+    o.set_int("counts[\"pears\"]", 5)
+    o.set("counts", {"kiwis": 1, "plums": 2})
+    o.set_int("counts[\"fig\"]", 9)
+    println("map:", o.length("counts"), o.map_keys("counts"), o.get_int("counts[\"fig\"]"), o.get("counts"), o.has("counts[\"fig\"]"), o.has("counts[\"nope\"]"), o.is_map("counts"), o.is_repeated("counts"), o.is_repeated("items"), o.is_repeated("id"))
+    o.clear_field("counts[\"fig\"]")
+    o.clear_field("counts[\"nothing\"]")
+    println("map removed:", o.map_keys("counts"))
+    try: { o.get_int("counts[\"zzz\"]") } catch KeyError as e do: { println("KeyError:", e.message) }
+    try: { o.get_int("counts[1]") } catch KeyError as e do: { println("KeyError:", e.message[:40]) }
+    try: { o.set("counts[\"x\"]", "no") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_int("counts") } catch TypeError as e do: { println("TypeError:", e.message) }
+    o.set("by_id[7]", {"sku": "M7", "qty": 3})
+    o.set_str("by_id[8].sku", "M8")
+    println("int map:", o.map_keys("by_id"), o.get_str("by_id[7].sku"), o.get_int("by_id[7].qty"), o.get("by_id"), o.has("by_id[8].qty"), o.has("by_id[9].sku"), o.field_type("by_id"), o.field_type("by_id[7]"))
+    try: { o.get_str("by_id[x].sku") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_str("by_id[99999999999].sku") } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { o.get_str("by_id[99].sku") } catch KeyError as e do: { println("KeyError:", e.message) }
+    o.set("flags[true]", "yes")
+    println("bool map:", o.get("flags"), o.get_str("flags[true]"), o.has("flags[false]"))
+    try: { o.set("flags[maybe]", "x") } catch TypeError as e do: { println("TypeError:", e.message) }
+    o.set("history", ["PAID", 2, "SHIPPED"])
+    println("enums list:", o.get("history"), o.get_enum("history[1]"), o.get_enum_number("history[0]"), o.field_kind("history") === Protobuf.FieldKind.ENUM, o.field_kind("counts") === Protobuf.FieldKind.INT32, o.field_kind("blob") === Protobuf.FieldKind.BYTES)
+    o.set("chunks", ["AAE="])
+    o.add("chunks", "CQg=")
+    o.add("chunks", "Bw==")
+    println("bytes list:", o.get("chunks"), o.get_bytes("chunks[1]"), o.get_bytes("chunks[2]"))
+    try: { o.set("chunks[0]", "not base64!") } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- oneof, nested message paths, well-known types
+    println("oneof:", o.which_oneof("payment"))
+    o.set_str("card", "4111")
+    println("oneof:", o.which_oneof("payment"), o.has("card"), o.has("voucher"))
+    o.set_str("voucher", "V-1")
+    println("oneof:", o.which_oneof("payment"), o.has("card"), o.get_str("voucher"), o.get_str("card") === "")
+    o.set_int("points", 0)
+    println("oneof zero:", o.which_oneof("payment"), o.has("points"))
+    o.clear_field("points")
+    println("oneof none:", o.which_oneof("payment"))
+    try: { o.which_oneof("nope") } catch KeyError as e do: { println("KeyError:", e.message) }
+    try: { o.which_oneof("note") } catch KeyError as e do: { println("KeyError:", e.message[:50]) }
+    o.set_str("ship_to.city", "Oslo")
+    o.set_str("memo.text", "memo!")
+    o.set("placed.seconds", 86400)
+    o.set("placed.nanos", 5)
+    println("nested msg:", o.get_str("ship_to.city"), o.has("ship_to"), o.has("ship_to.zip"), o.get("ship_to"), o.get_str("memo.text"), o.get("placed"), o.field_type("placed"), o.full_name())
+    let addr = o.get_message("ship_to")
+    println("get_message:", addr.full_name(), addr.get_str("city"), o.get_message("memo").get_str("text"))
+    try: { o.get_message("id") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.get_message("items") } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { o.set_message("ship_to", o) } catch TypeError as e do: { println("TypeError:", e.message) }
+    o.set_message("ship_to", addr)
+    o.clear_field("ship_to")
+    println("cleared msg:", o.has("ship_to"), o.get("ship_to"), o.has("ship_to.city"), o.get_str("ship_to.city") === "")
+    o.clear_field("ship_to.city")
+    println("clear through unset:", o.has("ship_to"))
+
+    ~ ---- binary, JSON, text, dicts
+    let bin = o.to_bytes()
+    println("bytes:", length(bin), o.byte_size())
+    let back = pool.parse("shop.Order", bin)
+    println("roundtrip:", back.equals(o), back.to_dict() === o.to_dict(), back.get_str("customer"), back.get("counts"))
+    println("json:", o.to_json())
+    println("json proto names:", pool.new_message("shop.Order").to_json(false, true, true), back.to_json(false, false, true)[:60])
+    println("json indent:", pool.new_message("shop.Item").to_json(true, true))
+    let fromj = pool.parse_json("shop.Order", o.to_json())
+    println("json roundtrip:", fromj.equals(o), fromj.get_int("by_id[7].qty"))
+    println("json camel:", pool.parse_json("shop.Order", "{\"shipTo\": {\"city\": \"X\"}, \"id\": \"5\", \"gift\": true}").to_dict())
+    try: { pool.parse_json("shop.Order", "{\"nope\": 1}") } catch ValueError as e do: { println("ValueError:", e.message[:90]) }
+    println("ignore unknown:", pool.parse_json("shop.Order", "{\"nope\": 1, \"id\": 3}", true).get_int("id"))
+    try: { pool.parse_json("shop.Order", "{\"id\": \"abc\"}") } catch ValueError as e do: { println("ValueError:", e.message[:80]) }
+    try: { pool.parse_json("shop.Order", "{\"id\": ") } catch ValueError as e do: { println("ValueError:", e.message[:60]) }
+    try: { pool.parse_json("shop.Order", "{\"nums\": [3000000000]}") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
+    println("text:", o.to_text()[:60].replace("\n", "|"))
+    let ft = pool.parse_text("shop.Order", "id: 9\ncustomer: \"Zed\"\nitems { sku: \"q\" qty: 2 }\ncounts { key: \"k\" value: 4 }\n")
+    println("from text:", ft.to_dict())
+    try: { pool.parse_text("shop.Order", "id: 9\nbogus: 1\n") } catch ValueError as e do: { println("ValueError:", e.message) }
+    let d = o.to_dict()
+    println("dict:", d)
+    println("defaults:", pool.new_message("shop.Item").to_dict(true), pool.new_message("shop.Order").to_dict(true)["ship_to"], "payment" is in pool.new_message("shop.Order").to_dict(true))
+    let fd = pool.from_dict("shop.Order", d)
+    println("from_dict:", fd.equals(o), fd.to_dict() === d)
+    let fd2 = pool.from_dict("shop.Order", {"id": 1, "status": "PAID", "items": [{"sku": "s"}], "counts": {"a": 1}, "by_id": {"3": {"sku": "t"}}, "card": "c", "note": None, "blob": "AAE=", "ratio": 2})
+    println("from_dict 2:", fd2.to_dict())
+    try: { pool.from_dict("shop.Order", {"idd": 1}) } catch KeyError as e do: { println("KeyError:", e.message[:70]) }
+    try: { pool.from_dict("shop.Order", {"id": "x"}) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"nums": [1, 3000000000]}) } catch OverflowError as e do: { println("OverflowError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"items": {"sku": "a"}}) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"items": [1]}) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"counts": {"a": "b"}}) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"by_id": {"x": {}}}) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"card": "a", "voucher": "b"}) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { pool.from_dict("shop.Order", {"ship_to": {"town": "a"}}) } catch KeyError as e do: { println("KeyError:", e.message[:70]) }
+    try: { pool.from_dict("shop.Nope", {}) } catch KeyError as e do: { println("KeyError:", e.message) }
+    try: { pool.from_dict("shop.Order", 5) } catch TypeError as e do: { println("TypeError:", e.message) }
+
+    ~ ---- merge, copy, equality
+    let m1 = pool.new_message("shop.Order")
+    m1.set_int("id", 1)
+    m1.add("nums", 1)
+    let m2 = m1.copy()
+    m2.add("nums", 2)
+    m2.set_str("customer", "C")
+    println("copy:", m1.get("nums"), m2.get("nums"), m1.equals(m2))
+    m1.merge_from(m2)
+    println("merge_from:", m1.get("nums"), m1.get_str("customer"))
+    m1.merge_bytes(m2.to_bytes())
+    println("merge_bytes:", m1.get("nums"))
+    m1.merge_json("{\"nums\": [9], \"customer\": \"J\"}")
+    println("merge_json:", m1.get("nums"), m1.get_str("customer"))
+    m1.clear()
+    println("clear:", m1.set_fields(), length(m1.to_bytes()) === 0)
+    let other = Protobuf.Pool()
+    other.load_file("shop.proto")
+    let foreign = other.new_message("shop.Order")
+    try: { m1.equals(foreign) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { m1.merge_from(foreign) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { m1.equals(pool.new_message("shop.Item")) } catch TypeError as e do: { println("TypeError:", e.message) }
+    try: { m1.add_message("items", foreign) } catch TypeError as e do: { println("TypeError:", e.message[:70]) }
+
+    ~ ---- binary input that is not a message, and limits
+    println("limits:", pool.limits(), Protobuf.DEFAULT_MAX_BYTES, Protobuf.DEFAULT_MAX_DEPTH)
+    let tight = Protobuf.compile("syntax = \"proto3\"; message Node { string name = 1; Node child = 2; repeated Node kids = 3; }")
+    tight.set_limits(1000, 5)
+    let deep = tight.new_message("Node")
+    deep.set_str("child.child.child.child.name", "d4")
+    let deepbytes = deep.to_bytes()
+    println("depth 4:", tight.parse("Node", deepbytes).get_str("child.child.child.child.name"))
+    deep.set_str("child.child.child.child.child.child.name", "d6")
+    try: { tight.parse("Node", deep.to_bytes()) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.parse_json("Node", "{\"child\":{\"child\":{\"child\":{\"child\":{\"child\":{\"child\":{}}}}}}}") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.from_dict("Node", {"child": {"child": {"child": {"child": {"child": {"child": {}}}}}}}) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.parse_text("Node", "child { child { child { child { child { child { name: \"x\" } } } } } }") } catch ValueError as e do: { println("ValueError:", e.message[:70]) }
+    tight.set_limits(20, 5)
+    try: { tight.parse("Node", deepbytes) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.parse_json("Node", "{\"name\": \"0123456789012345678901234567890\"}") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.load_text("big.proto", "syntax = \"proto3\"; message Big { string aaaaaaaaaaaaaaaaaaaaaaaa = 1; }") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { tight.set_limits(0, 5) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- proto2
+    let legacy = Protobuf.compile("syntax = \"proto2\"; package legacy; message Rec { required string name = 1; optional int32 age = 2 [default = 7]; repeated int32 xs = 3; }")
+    let rec = legacy.new_message("legacy.Rec")
+    println("proto2:", rec.is_initialized(), rec.get_int("age"), rec.has("age"))
+    try: { rec.to_bytes() } catch ValueError as e do: { println("ValueError:", e.message) }
+    rec.set_str("name", "r")
+    println("proto2 set:", rec.is_initialized(), length(rec.to_bytes()), rec.has("age"), rec.to_dict(true))
+
+    ~ ---- descriptor sets
+    let ds = pool.descriptor_set()
+    println("descriptor set:", length(ds) > 100)
+    let fresh = Protobuf.Pool()
+    fresh.load_descriptor_set(ds)
+    println("loaded set:", fresh.file_names(), fresh.message_names())
+    println("same data:", fresh.parse("shop.Order", bin).to_dict() === d)
+    try: { fresh.load_descriptor_set(ds) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ ---- lifetimes
+    let survivor = make_message()
+    println("survivor:", survivor.get_str("customer"), survivor.to_dict())
+    try: { early_exit() } catch ValueError as e do: { println("ValueError:", e.message) }
+    let tmp = Protobuf.Pool()
+    tmp.load_file("shop.proto")
+    let tm = tmp.new_message("shop.Order")
+    tm.set_str("customer", "T")
+    tmp.close()
+    println("pool closed:", tmp.closed(), tm.get_str("customer"), tm.copy().to_dict())
+    try: { tmp.new_message("shop.Order") } catch ValueError as e do: { println("ValueError:", e.message) }
+    tmp.close()
+    tm.close()
+    println("message closed:", tm.closed())
+    try: { tm.get_str("customer") } catch ValueError as e do: { println("ValueError:", e.message) }
+    tm.close()
+    try: { Protobuf.Message() } catch TypeError as e do: { println("TypeError:", e.message) }
+    let kept = tmp_get()
+    println("kept:", kept.get_str("customer"), kept.get_message("ship_to").full_name())
+    println("done")
+}
+
+define function make_message(): {
+    let pl = Protobuf.Pool()
+    pl.load_file("shop.proto")
+    let m = pl.new_message("shop.Order")
+    m.set_str("customer", "survivor")
+    return m
+}
+
+define function tmp_get(): {
+    let pl = Protobuf.Pool()
+    pl.load_file("shop.proto")
+    let m = pl.new_message("shop.Order")
+    m.set_str("customer", "kept")
+    let sub = m.get_message("ship_to")
+    sub.set_str("city", "Nowhere")
+    m.set_message("ship_to", sub)
+    pl.close()
+    return m
+}
+
+define function early_exit(): {
+    let pl = Protobuf.Pool()
+    pl.load_file("shop.proto")
+    let m = pl.new_message("shop.Order")
+    m.set_int("id", 5)
+    throw ValueError("left early: " + string(m.get_int("id")))
+}

@@ -1,0 +1,17 @@
+42 Ann PAID 1 true 0.5 4000000000
+bytes([0, 1, 255]) bytes([9, 8]) Oslo 3 1 false true
+[{"sku" : "A1", "qty" : 2}] [7] {"id" : 42, "customer" : "Ann", "status" : "PAID", "items" : [{"sku" : "A1", "qty" : 2}], "counts" : {"a" : 3}, "blob" : "AAH/", "gift" : true, "ratio" : 0.5, "ship_to" : {"city" : "Oslo"}, "nums" : [7], "u32" : 4000000000, "chunks" : ["CQg="]} ["a"] ["id", "big", "customer"] ["id", "customer", "status"]
+repeated shop.Item true true true
+card
+67 true Ann true
+{"id":"42","customer":"Ann","status":"PAID","items":[{"sku":"A1","qty":2}],"counts":{"a":3},"card":"4111","blob":"AAH/","gift":true,"ratio":0.5,"shipTo":{"city":"Oslo"},"nums":[7],"u32":4000000000,"chunks":["CQg="]} id: 42
+5 z {"id" : 5, "items" : [{"sku" : "z"}]}
+99 42
+["common.proto", "shop.proto"] ["common.Address", "shop.Item", "shop.Order", "shop.Order.Memo"] Ann {"STATUS_UNKNOWN" : 0, "PAID" : 1, "SHIPPED" : 2} 2
+TypeError: Protobuf.Message.set: field 'id' (int64) expects an integer, got str
+OverflowError: Protobuf.Message.set_int: field 'nums[0]' (int32): 3000000000 is out of range -2147483648 to 2147483647
+ValueError: Protobuf.Pool.parse: the bytes are not a valid shop.Order (m
+ValueError: Protobuf.Pool.parse: the bytes are not a valid shop.Order (m
+ValueError: Protobuf.Pool.load_descriptor_set: the bytes are not a FileDescriptorSet
+ValueError: Protobuf.Pool.load_text: bad.proto:4:1: Expected ";".
+ValueError: Protobuf.Pool.parse: Rec is missing required fields: name

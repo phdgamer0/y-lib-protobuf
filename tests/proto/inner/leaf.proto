@@ -1,0 +1,3 @@
+syntax = "proto3";
+package inner;
+message Leaf { int32 n = 1; }

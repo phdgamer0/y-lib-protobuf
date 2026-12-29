@@ -1,0 +1,4 @@
+syntax = "proto3";
+package top;
+import "inner/leaf.proto";
+message Tree { string name = 1; repeated inner.Leaf leaves = 2; }
