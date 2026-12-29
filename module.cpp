@@ -899,6 +899,18 @@ void mergeBytes(PoolH &p, gp::Message *m, const std::string &data, const std::st
 	requireComplete(*m, fn, l, c);
 }
 
+// The message given to set_message, add_message or merge_from. A message can be given to itself: protobuf aborts then (its copy may not lie inside the source), so a copy is the source.
+struct Source {
+	std::unique_ptr<gp::Message> own;
+	const gp::Message *m;
+	Source(const gp::Message &given, const gp::Message &target) : m(&given) {
+		if (&given != &target) return;
+		own.reset(given.New());
+		own->CopyFrom(given);
+		m = own.get();
+	}
+};
+
 void mergeJson(PoolH &p, gp::Message *m, const std::string &text, bool ignoreUnknown, const std::string &fn, int l, int c) {
 	checkSize(p, text.size(), fn, l, c);
 	if (jsonDepth(text) > p.maxDepth)
@@ -1469,9 +1481,10 @@ extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std:
 		writeTarget(a, fn, false, [&](const Acc &acc, const std::string &path, int maxDepth) { writeScalar(acc, a.v(1), path, 0, maxDepth, fn, a.line, a.col); });
 		return Value::None();
 	});
-	M.method("set_message", {ANY_PATH, {"value", "Message"}}, "None", "Set a message field to a copy of another message of the same type (same Pool).", [&M, writeTarget](Args &a) {
+	M.method("set_message", {ANY_PATH, {"value", "Message"}}, "None", "Set a message field to a copy of another message of the same type (same Pool).", [&M, writeTarget, msgOf](Args &a) {
 		const std::string fn = "Protobuf.Message.set_message";
-		const gp::Message &src = *refArg<MsgH>(a, 1, M).m;
+		const Source source(*refArg<MsgH>(a, 1, M).m, *msgOf(a).m);
+		const gp::Message &src = *source.m;
 		writeTarget(a, fn, false, [&](const Acc &acc, const std::string &path, int) {
 			if (acc.vf->cpp_type() != CT::CPPTYPE_MESSAGE)
 				throw TypeError(fn + ": field '" + path + "' is " + cppKind(acc.vf) + ", not a message", a.line, a.col);
@@ -1491,9 +1504,10 @@ extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std:
 		writeTarget(a, fn, true, [&](const Acc &acc, const std::string &path, int maxDepth) { writeScalar(acc, a.v(1), path, 0, maxDepth, fn, a.line, a.col); });
 		return Value::None();
 	});
-	M.method("add_message", {ANY_PATH, {"value", "Message"}}, "None", "Append a copy of a message to a repeated message field.", [&M, writeTarget](Args &a) {
+	M.method("add_message", {ANY_PATH, {"value", "Message"}}, "None", "Append a copy of a message to a repeated message field.", [&M, writeTarget, msgOf](Args &a) {
 		const std::string fn = "Protobuf.Message.add_message";
-		const gp::Message &src = *refArg<MsgH>(a, 1, M).m;
+		const Source source(*refArg<MsgH>(a, 1, M).m, *msgOf(a).m);
+		const gp::Message &src = *source.m;
 		writeTarget(a, fn, true, [&](const Acc &acc, const std::string &path, int) {
 			if (acc.vf->cpp_type() != CT::CPPTYPE_MESSAGE || acc.vf->message_type() != src.GetDescriptor())
 				throw TypeError(fn + ": field '" + path + "' does not hold " + std::string(src.GetDescriptor()->full_name()), a.line, a.col);
@@ -1557,7 +1571,7 @@ extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std:
 	M.method("merge_from", {{"other", "Message"}}, "None", "Merge another message of the same type into this one.", [&M, msgOf](Args &a) {
 		const gp::Message &o = *refArg<MsgH>(a, 0, M).m;
 		sameType(*msgOf(a).m, o, "Protobuf.Message.merge_from", a.line, a.col);
-		msgOf(a).m->MergeFrom(o);
+		msgOf(a).m->MergeFrom(*Source(o, *msgOf(a).m).m);
 		return Value::None();
 	});
 	m.finish();

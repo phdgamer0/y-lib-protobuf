@@ -1,0 +1,18 @@
+import Protobuf
+
+~ a message given to itself is copied first (protobuf itself would end the program)
+define function main(): {
+    let const pool = Protobuf.compile("syntax = \"proto3\"; package d; message N { N next = 1; int32 v = 2; repeated N kids = 3; repeated int32 r = 4; }")
+    let m = pool.new_message("d.N")
+    m.set_int("v", 1)
+    m.set_message("next", m)
+    m.set_int("v", 2)
+    m.set_message("next", m)
+    println(m.to_dict())
+    m.add_message("kids", m)
+    println(m.get_int("kids[0].next.next.v"), m.get_message("kids[0]").to_dict())
+    let n = pool.new_message("d.N")
+    n.add("r", 7)
+    n.merge_from(n)
+    println(n.to_dict())
+}

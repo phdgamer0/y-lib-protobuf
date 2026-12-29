@@ -14,7 +14,7 @@ Install: `yenv install protobuf` (needs the protobuf development package with it
 - **Lifetimes**: a Message keeps its Pool alive (the Pool owns the descriptors); `close()` on an object releases only its own handle. Messages of different pools never mix (`equals`, `merge_from`, `set_message` raise `TypeError`).
 - Not supported: extensions (proto2), `google.protobuf.Any` unpacking by path (it converts to and from JSON), unknown-field access. A well-known type that no loaded file imports is not in the pool: import it.
 
-Strict programs can import it (`ylib.json` carries every signature) and build natively with `ymm -t`. Tests: `bash ../y-lib-kit/libtest.sh . ../y---lang`; they also pass under AddressSanitizer.
+Strict programs can import it (`ylib.json` carries every signature) and build natively with `ymm -t`. Tests: `bash ../y-lib-kit/libtest.sh . ../y---lang`; they also pass under valgrind (a module built with `-fsanitize=address` cannot use the system protobuf: the object layouts differ).
 
 ```ymm
 import Protobuf
