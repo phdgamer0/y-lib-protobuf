@@ -30,3 +30,13 @@ define function main(): {
     try: { p.set_int("y", 3000000000) } catch OverflowError as e do: { println(e.message) }
 }
 ```
+
+## Code of other projects
+
+On Windows the DLL contains these projects, linked statically. On Linux and macOS it links the protobuf library of the system and contains none.
+
+- Protocol Buffers 37.1. BSD-3-Clause: [LICENSE](https://github.com/protocolbuffers/protobuf/blob/v37.1/LICENSE).
+- utf8_range, which comes with protobuf. MIT licence: [LICENSE](https://github.com/protocolbuffers/protobuf/blob/v37.1/third_party/utf8_range/LICENSE).
+- Abseil 20250814.1. Apache License 2.0: [LICENSE](https://github.com/abseil/abseil-cpp/blob/20250814.1/LICENSE).
+
+CMake downloads protobuf and Abseil from their releases and checks their SHA-256.
