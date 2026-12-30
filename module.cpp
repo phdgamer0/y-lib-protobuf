@@ -24,6 +24,12 @@
 #include <google/protobuf/message.h>
 #include <google/protobuf/text_format.h>
 #include <google/protobuf/util/message_differencer.h>
+#ifdef _MSC_VER
+#include <absl/numeric/int128.h> // cl has no __int128
+using int128 = absl::int128;
+#else
+using int128 = __int128;
+#endif
 using namespace ymmlib;
 namespace gp = ::google::protobuf;
 
@@ -343,17 +349,17 @@ struct Target {
 // a map key as given in a path or a dict, checked against the key type of the field
 struct MapKeyV {
 	std::string s;
-	__int128 i = 0;
+	int128 i = 0;
 	bool b = false;
 };
 MapKeyV mapKeyFrom(const gp::FieldDescriptor *kf, const std::string &text, bool quoted, const std::string &where, int l, int c) {
 	MapKeyV k;
-	auto intKey = [&](__int128 lo, __int128 hi, bool neg) {
+	auto intKey = [&](int128 lo, int128 hi, bool neg) {
 		errno = 0;
 		char *end = nullptr;
 		if (text.empty() || quoted || !(isdigit((unsigned char)text[text.size() - 1])))
 			throw TypeError(where + ": the map key must be an integer (" + std::string(kf->type_name()) + "), got '" + text + "'", l, c);
-		__int128 v = text[0] == '-' ? (__int128)strtoll(text.c_str(), &end, 10) : (__int128)strtoull(text.c_str(), &end, 10);
+		int128 v = text[0] == '-' ? (int128)strtoll(text.c_str(), &end, 10) : (int128)strtoull(text.c_str(), &end, 10);
 		if (*end)
 			throw TypeError(where + ": the map key must be an integer (" + std::string(kf->type_name()) + "), got '" + text + "'", l, c);
 		if (errno == ERANGE || (!neg && v < 0) || v < lo || v > hi)
@@ -369,7 +375,7 @@ MapKeyV mapKeyFrom(const gp::FieldDescriptor *kf, const std::string &text, bool 
 	case gp::FieldDescriptor::CPPTYPE_INT32: k.i = intKey(INT32_MIN, INT32_MAX, true); break;
 	case gp::FieldDescriptor::CPPTYPE_INT64: k.i = intKey(LLONG_MIN, LLONG_MAX, true); break;
 	case gp::FieldDescriptor::CPPTYPE_UINT32: k.i = intKey(0, UINT32_MAX, false); break;
-	case gp::FieldDescriptor::CPPTYPE_UINT64: k.i = intKey(0, (__int128)ULLONG_MAX, false); break;
+	case gp::FieldDescriptor::CPPTYPE_UINT64: k.i = intKey(0, (int128)ULLONG_MAX, false); break;
 	case gp::FieldDescriptor::CPPTYPE_BOOL:
 		if (text != "true" && text != "false")
 			throw TypeError(where + ": a bool map key is written true or false, got '" + text + "'", l, c);
@@ -520,7 +526,7 @@ Target locate(gp::Message *root, const std::string &path, bool create, const std
 std::string cppKind(const gp::FieldDescriptor *f) { return typeText(f).substr(f->is_repeated() && !f->is_map() ? 9 : 0); }
 
 
-__int128 integerOf(const Value &v, const std::string &what, int l, int c) {
+int128 integerOf(const Value &v, const std::string &what, int l, int c) {
 	if (v.type == ValueType::INT)
 		return v.asInt();
 	if (v.type == ValueType::BIGINT) {
@@ -664,7 +670,7 @@ void writeScalar(const Acc &a, const Value &v, const std::string &path, int dept
 	(void)maxDepth;
 	switch (a.vf->cpp_type()) {
 	case CT::CPPTYPE_INT32: {
-		__int128 x = integerOf(v, what, l, c);
+		int128 x = integerOf(v, what, l, c);
 		if (x < INT32_MIN || x > INT32_MAX)
 			throw OverflowError(what + ": " + valueToString(v) + " is out of range -2147483648 to 2147483647", l, c);
 		int32_t n = (int32_t)x;
@@ -672,7 +678,7 @@ void writeScalar(const Acc &a, const Value &v, const std::string &path, int dept
 		return;
 	}
 	case CT::CPPTYPE_INT64: {
-		__int128 x = integerOf(v, what, l, c);
+		int128 x = integerOf(v, what, l, c);
 		if (x < LLONG_MIN || x > LLONG_MAX)
 			throw OverflowError(what + ": " + valueToString(v) + " is out of range -9223372036854775808 to 9223372036854775807", l, c);
 		int64_t n = (int64_t)x;
@@ -680,7 +686,7 @@ void writeScalar(const Acc &a, const Value &v, const std::string &path, int dept
 		return;
 	}
 	case CT::CPPTYPE_UINT32: {
-		__int128 x = integerOf(v, what, l, c);
+		int128 x = integerOf(v, what, l, c);
 		if (x < 0 || x > UINT32_MAX)
 			throw OverflowError(what + ": " + valueToString(v) + " is out of range 0 to 4294967295", l, c);
 		uint32_t n = (uint32_t)x;
@@ -688,8 +694,8 @@ void writeScalar(const Acc &a, const Value &v, const std::string &path, int dept
 		return;
 	}
 	case CT::CPPTYPE_UINT64: {
-		__int128 x = integerOf(v, what, l, c);
-		if (x < 0 || x > (__int128)ULLONG_MAX)
+		int128 x = integerOf(v, what, l, c);
+		if (x < 0 || x > (int128)ULLONG_MAX)
 			throw OverflowError(what + ": " + valueToString(v) + " is out of range 0 to 18446744073709551615", l, c);
 		uint64_t n = (uint64_t)x;
 		if (a.idx == -2) a.r->AddUInt64(a.m, a.f, n); else if (a.idx >= 0) a.r->SetRepeatedUInt64(a.m, a.f, a.idx, n); else a.r->SetUInt64(a.m, a.f, n);
