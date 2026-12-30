@@ -1,7 +1,7 @@
 {
  "name": "Protobuf",
  "description": "Protocol Buffers without generated code: pools of .proto definitions and dynamic messages.",
- "version": "0.1.0",
+ "version": "0.1.1",
  "kind": "cpp",
  "entry": "liby-protobuf.so",
  "abi": 5,

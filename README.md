@@ -2,7 +2,7 @@
 
 Protocol Buffers without generated code, on the system protobuf library (C++, version 4.21 or newer): load `.proto` files, proto text or a serialized `FileDescriptorSet` at run time, then make, read, change and convert messages by type name.
 
-Install: `yenv install protobuf` (needs the protobuf development package with its abseil dependency: `protobuf` on Arch, `libprotobuf-dev` on Debian/Ubuntu, `protobuf-devel` on Fedora, `protobuf` with brew).
+Install: `yenv install protobuf` (needs the protobuf development package with its abseil dependency: `protobuf` on Arch, `libprotobuf-dev` on Debian/Ubuntu, `protobuf-devel` on Fedora, `protobuf` with brew). On Windows nothing is installed first: the build fetches and links protobuf 37.1 and abseil 20250814.1, which takes a few minutes.
 
 - **Pool** `Protobuf.Pool()` is a set of definitions: `load_text(name, proto)`, `load_file(path, include_dirs?)`, `load_descriptor_set(bytes)`; `Protobuf.compile(proto)` makes a pool from one text. Errors raise `ValueError` with file, line and column (`bad.proto:4:1: Expected ";".`); a missing file raises `FileNotFoundError`. The well-known types (`google/protobuf/timestamp.proto`, ...) can be imported. `descriptor_set()`, `file_names()`, `message_names()`, `enum_names()`, `enum_values(name)`, `has_message(name)`, `describe(name)`.
 - **Making messages**: `pool.new_message("shop.Order")`, `pool.parse(name, bytes)`, `pool.parse_json(name, text, ignore_unknown?)`, `pool.parse_text(name, text)`, `pool.from_dict(name, dict)`.

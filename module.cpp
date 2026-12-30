@@ -983,7 +983,7 @@ void addDeps(const gp::FileDescriptor *f, std::set<const gp::FileDescriptor *> &
 
 extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std::string> &symbols) {
 	Module m(env, symbols, "Protobuf", "Protocol Buffers without generated code: a Pool of .proto definitions and dynamic Message objects.");
-	m.version("0.1.0");
+	m.version("0.1.1");
 
 	m.enumeration("FieldKind", "The declared type of a field (Message.field_kind): the numbers of FieldDescriptorProto.Type.", {{"DOUBLE", 1}, {"FLOAT", 2}, {"INT64", 3}, {"UINT64", 4}, {"INT32", 5}, {"FIXED64", 6}, {"FIXED32", 7}, {"BOOL", 8}, {"STRING", 9}, {"GROUP", 10}, {"MESSAGE", 11}, {"BYTES", 12}, {"UINT32", 13}, {"ENUM", 14}, {"SFIXED32", 15}, {"SFIXED64", 16}, {"SINT32", 17}, {"SINT64", 18}});
 	m.value("DEFAULT_MAX_BYTES", Value::Int(DEFAULT_MAX_BYTES), "int", "The default size limit of an input (64 MiB); Pool.set_limits changes it.");
