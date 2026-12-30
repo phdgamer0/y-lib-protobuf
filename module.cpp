@@ -30,6 +30,23 @@ using int128 = absl::int128;
 #else
 using int128 = __int128;
 #endif
+#ifdef _MSC_VER
+// the well-known types register themselves from static initialisers in their own object files, which a linker drops from a static library unless something refers to them
+#include <google/protobuf/any.pb.h>
+#include <google/protobuf/api.pb.h>
+#include <google/protobuf/duration.pb.h>
+#include <google/protobuf/empty.pb.h>
+#include <google/protobuf/field_mask.pb.h>
+#include <google/protobuf/source_context.pb.h>
+#include <google/protobuf/struct.pb.h>
+#include <google/protobuf/timestamp.pb.h>
+#include <google/protobuf/type.pb.h>
+#include <google/protobuf/wrappers.pb.h>
+namespace google::protobuf {
+static const void *const keepWellKnownTypes[] = {&Any::default_instance(), &Api::default_instance(), &Duration::default_instance(), &Empty::default_instance(),
+	&FieldMask::default_instance(), &SourceContext::default_instance(), &Struct::default_instance(), &Timestamp::default_instance(), &Type::default_instance(), &DoubleValue::default_instance()};
+}
+#endif
 using namespace ymmlib;
 namespace gp = ::google::protobuf;
 

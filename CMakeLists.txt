@@ -38,9 +38,6 @@ endif()
 # headers of others are system includes: only our own code is held to -Wall -Wextra
 target_include_directories(y-protobuf SYSTEM PRIVATE ${YLANG_DIR}/include ${YLANG_DIR}/include/ylang ${YLANG_DIR}/src ${YLIB_KIT_DIR})
 target_link_libraries(y-protobuf PRIVATE ${PROTOBUF_TARGET})
-if(WIN32) # the well-known types (timestamp.proto, ...) register themselves from static initialisers that nothing refers to: a linker would drop them from a static library
-    target_link_options(y-protobuf PRIVATE "/WHOLEARCHIVE:$<TARGET_FILE:protobuf::libprotobuf>")
-endif()
 if(NOT MSVC)
     target_compile_options(y-protobuf PRIVATE -Wall -Wextra)
 endif()
